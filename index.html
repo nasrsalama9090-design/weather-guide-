@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>طقسي — رفيقك اليومي للطقس</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;900&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #060d1a;
+  --surface: #0d1b2e;
+  --surface2: #112240;
+  --accent: #64b5f6;
+  --accent2: #4fc3f7;
+  --gold: #ffd54f;
+  --green: #66bb6a;
+  --coral: #ef5350;
+  --purple: #ba68c8;
+  --text: #e8f4fd;
+  --text2: #90a4ae;
+  --border: rgba(100,181,246,0.15);
+  --glow: rgba(100,181,246,0.08);
+  --radius: 16px;
+  --font: 'Cairo', sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* Animated starfield background */
+.bg-stars{
+  position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse at 20% 50%, rgba(30,60,120,0.3) 0%, transparent 60%),
+             radial-gradient(ellipse at 80% 20%, rgba(20,40,100,0.2) 0%, transparent 50%),
+             var(--bg);
+}
+.star{position:absolute;border-radius:50%;background:#fff;animation:twinkle var(--d,3s) ease-in-out infinite var(--delay,0s)}
+@keyframes twinkle{0%,100%{opacity:0.1;transform:scale(0.8)}50%{opacity:0.8;transform:scale(1.2)}}
+
+/* Layout */
+.app{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:20px}
+
+/* Header */
+.header{
+  text-align:center;padding:40px 20px 30px;
+  animation:fadeDown 0.8s ease both;
+}
+.header-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(100,181,246,0.1);border:1px solid var(--border);
+  padding:6px 18px;border-radius:30px;font-size:13px;color:var(--accent2);
+  margin-bottom:20px;letter-spacing:1px;
+}
+.header h1{
+  font-size:clamp(28px,5vw,52px);font-weight:900;line-height:1.1;
+  background:linear-gradient(135deg,#fff 30%,var(--accent) 70%,var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin-bottom:10px;
+}
+.header p{font-size:15px;color:var(--text2);font-weight:300}
+
+/* Search */
+.search-wrap{
+  max-width:680px;margin:0 auto 30px;
+  animation:fadeUp 0.8s 0.2s ease both;
+}
+.search-box{
+  display:flex;gap:10px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:60px;padding:6px 6px 6px 20px;
+  box-shadow:0 0 40px rgba(100,181,246,0.05);
+  transition:border-color 0.3s,box-shadow 0.3s;
+}
+.search-box:focus-within{border-color:rgba(100,181,246,0.4);box-shadow:0 0 40px rgba(100,181,246,0.12)}
+.search-input{
+  flex:1;background:transparent;border:none;outline:none;
+  font-family:var(--font);font-size:15px;color:var(--text);direction:rtl;
+}
+.search-input::placeholder{color:var(--text2)}
+.search-btn{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border:none;border-radius:50px;padding:10px 24px;
+  font-family:var(--font);font-size:14px;font-weight:600;color:#050d1a;
+  cursor:pointer;transition:all 0.2s;white-space:nowrap;
+}
+.search-btn:hover{transform:scale(1.03);box-shadow:0 4px 20px rgba(100,181,246,0.3)}
+.search-btn:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+
+/* Quick cities */
+.quick-cities{
+  display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:30px;
+  animation:fadeUp 0.8s 0.3s ease both;
+}
+.chip{
+  padding:7px 16px;border-radius:30px;
+  border:1px solid var(--border);background:rgba(255,255,255,0.03);
+  color:var(--text2);font-family:var(--font);font-size:13px;
+  cursor:pointer;transition:all 0.2s;
+}
+.chip:hover{background:rgba(100,181,246,0.1);border-color:rgba(100,181,246,0.4);color:var(--accent)}
+
+/* Main grid */
+.main-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+@media(max-width:700px){.main-grid{grid-template-columns:1fr}}
+
+/* Cards */
+.card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:24px;
+  animation:fadeUp 0.6s ease both;
+  transition:border-color 0.3s;
+}
+.card:hover{border-color:rgba(100,181,246,0.3)}
+.card.full{grid-column:1/-1}
+.card.hidden{display:none}
+
+/* Current weather */
+.weather-hero{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.weather-icon-big{font-size:72px;line-height:1;filter:drop-shadow(0 0 20px rgba(100,181,246,0.3))}
+.weather-right{text-align:right}
+.city-label{font-size:13px;color:var(--text2);margin-bottom:4px;display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.city-name-big{font-size:26px;font-weight:700;margin-bottom:4px}
+.temp-big{font-size:56px;font-weight:300;line-height:1;color:#fff}
+.temp-big sup{font-size:24px;color:var(--text2)}
+.desc-badge{
+  display:inline-block;margin-top:8px;padding:4px 12px;border-radius:20px;
+  background:rgba(100,181,246,0.1);border:1px solid var(--border);
+  font-size:13px;color:var(--accent2);
+}
+
+/* Stats grid */
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{
+  background:rgba(255,255,255,0.03);border-radius:12px;padding:14px;
+  text-align:center;border:1px solid rgba(255,255,255,0.05);
+}
+.stat-icon{font-size:18px;margin-bottom:6px}
+.stat-label{font-size:11px;color:var(--text2);margin-bottom:4px}
+.stat-value{font-size:17px;font-weight:600;color:var(--text)}
+
+/* UV & Air Quality */
+.gauge-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.gauge-box{background:rgba(255,255,255,0.03);border-radius:12px;padding:14px;border:1px solid rgba(255,255,255,0.05)}
+.gauge-label{font-size:11px;color:var(--text2);margin-bottom:8px}
+.gauge-bar{height:6px;border-radius:4px;background:rgba(255,255,255,0.08);overflow:hidden}
+.gauge-fill{height:100%;border-radius:4px;transition:width 1s ease}
+.gauge-val{font-size:14px;font-weight:600;margin-top:6px}
+
+/* AI section */
+.ai-header{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.ai-dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(102,187,106,0.4)}50%{opacity:0.7;box-shadow:0 0 0 6px rgba(102,187,106,0)}}
+.ai-title{font-size:14px;font-weight:600;color:#a8e8d8}
+.ai-badge2{font-size:11px;padding:3px 10px;border-radius:20px;background:rgba(102,187,106,0.15);border:1px solid rgba(102,187,106,0.3);color:var(--green)}
+.ai-text{font-size:14px;line-height:2;color:rgba(220,240,255,0.85);min-height:60px}
+.typing-dots{display:inline-flex;gap:4px;align-items:center}
+.typing-dots span{width:6px;height:6px;border-radius:50%;background:var(--green);animation:bounce 1.2s infinite}
+.typing-dots span:nth-child(2){animation-delay:0.2s}
+.typing-dots span:nth-child(3){animation-delay:0.4s}
+@keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
+
+/* Chat */
+.chat-section{margin-top:16px;border-top:1px solid var(--border);padding-top:16px}
+.quick-qs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.quick-q{
+  padding:5px 12px;border-radius:20px;border:1px solid var(--border);
+  background:rgba(255,255,255,0.03);color:var(--text2);
+  font-family:var(--font);font-size:12px;cursor:pointer;transition:all 0.2s;
+}
+.quick-q:hover{background:rgba(102,187,106,0.1);border-color:rgba(102,187,106,0.4);color:var(--green)}
+.chat-history{max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:12px;padding-left:4px}
+.chat-history::-webkit-scrollbar{width:4px}
+.chat-history::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.msg{padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.8;max-width:88%}
+.msg.user{background:rgba(100,181,246,0.15);color:#c8e8ff;align-self:flex-end;border-radius:12px 4px 12px 12px;text-align:right}
+.msg.ai{background:rgba(102,187,106,0.08);border:1px solid rgba(102,187,106,0.15);color:rgba(210,245,235,0.9);align-self:flex-start;border-radius:4px 12px 12px 12px}
+.msg.ai .msg-meta{font-size:10px;color:var(--green);opacity:0.7;margin-bottom:4px;display:flex;align-items:center;gap:4px}
+.msg-time{font-size:10px;color:var(--text2);margin-top:4px;opacity:0.6}
+.chat-input-row{display:flex;gap:8px;align-items:center}
+.chat-input{
+  flex:1;padding:10px 16px;border-radius:30px;
+  border:1px solid var(--border);background:rgba(255,255,255,0.04);
+  color:var(--text);font-family:var(--font);font-size:13px;outline:none;
+  transition:border-color 0.3s,box-shadow 0.3s;
+}
+.chat-input:focus{border-color:rgba(102,187,106,0.5);box-shadow:0 0 0 3px rgba(102,187,106,0.08)}
+.chat-input::placeholder{color:var(--text2)}
+.send-btn{
+  width:40px;height:40px;border-radius:50%;border:none;flex-shrink:0;
+  background:linear-gradient(135deg,var(--green),#43a047);color:#fff;
+  font-size:16px;cursor:pointer;transition:all 0.2s;
+  display:flex;align-items:center;justify-content:center;
+}
+.send-btn:hover{transform:scale(1.08);box-shadow:0 4px 16px rgba(102,187,106,0.3)}
+.send-btn:disabled{opacity:0.4;cursor:not-allowed;transform:none;box-shadow:none}
+.clear-btn{
+  background:none;border:1px solid var(--border);border-radius:20px;
+  padding:5px 12px;color:var(--text2);font-family:var(--font);font-size:11px;
+  cursor:pointer;transition:all 0.2s;
+}
+.clear-btn:hover{border-color:rgba(239,83,80,0.4);color:var(--coral)}
+.chat-toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.chat-count{font-size:11px;color:var(--text2)}
+.stream-cursor{display:inline-block;width:2px;height:14px;background:var(--green);animation:blink 0.8s infinite;vertical-align:middle;margin-right:2px}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* Forecast */
+.forecast-title{font-size:13px;color:var(--text2);font-weight:600;letter-spacing:1px;text-transform:uppercase;margin-bottom:16px}
+.forecast-scroll{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.forecast-scroll::-webkit-scrollbar{height:4px}
+.forecast-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.forecast-day{
+  flex:0 0 auto;width:100px;background:rgba(255,255,255,0.03);
+  border:1px solid var(--border);border-radius:14px;padding:14px 10px;text-align:center;
+  transition:all 0.2s;cursor:default;
+}
+.forecast-day.today{border-color:rgba(100,181,246,0.4);background:rgba(100,181,246,0.08)}
+.fc-day{font-size:12px;color:var(--text2);margin-bottom:8px}
+.fc-icon{font-size:26px;margin-bottom:8px}
+.fc-hi{font-size:16px;font-weight:700}
+.fc-lo{font-size:12px;color:var(--text2);margin-top:2px}
+.fc-rain{font-size:11px;color:var(--accent2);margin-top:6px}
+
+/* Hourly */
+.hourly-scroll{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.hourly-scroll::-webkit-scrollbar{height:4px}
+.hourly-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.hour-item{
+  flex:0 0 auto;width:76px;background:rgba(255,255,255,0.03);
+  border:1px solid var(--border);border-radius:12px;padding:12px 8px;text-align:center;
+}
+.hour-item.now{border-color:rgba(255,213,79,0.5);background:rgba(255,213,79,0.06)}
+.h-time{font-size:11px;color:var(--text2);margin-bottom:6px}
+.h-icon{font-size:20px;margin-bottom:6px}
+.h-temp{font-size:15px;font-weight:600}
+
+/* Sun times */
+.sun-row{display:flex;justify-content:space-around;align-items:center;padding:10px 0}
+.sun-item{text-align:center}
+.sun-icon{font-size:28px;margin-bottom:6px}
+.sun-label{font-size:11px;color:var(--text2);margin-bottom:4px}
+.sun-time{font-size:18px;font-weight:700;color:var(--gold)}
+.sun-divider{width:1px;height:60px;background:var(--border)}
+
+/* Map placeholder */
+.map-placeholder{
+  height:200px;border-radius:12px;
+  background:linear-gradient(135deg,#0a1628,#0d2040,#0a1628);
+  border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:10px;cursor:pointer;
+  position:relative;overflow:hidden;transition:all 0.3s;
+}
+.map-placeholder:hover{border-color:rgba(100,181,246,0.4)}
+.map-grid{
+  position:absolute;inset:0;
+  background-image:linear-gradient(rgba(100,181,246,0.05) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(100,181,246,0.05) 1px,transparent 1px);
+  background-size:30px 30px;
+}
+.map-pin{font-size:36px;position:relative;z-index:1;animation:bounce2 2s ease-in-out infinite}
+@keyframes bounce2{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.map-label{font-size:13px;color:var(--text2);position:relative;z-index:1}
+
+/* Alerts */
+.alert-box{
+  background:rgba(239,83,80,0.1);border:1px solid rgba(239,83,80,0.3);
+  border-radius:12px;padding:14px 16px;
+  display:flex;align-items:center;gap:12px;margin-bottom:16px;
+}
+.alert-icon{font-size:20px}
+.alert-text{font-size:13px;line-height:1.6}
+
+/* Recommendations */
+.recs-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.rec-item{
+  background:rgba(255,255,255,0.03);border:1px solid var(--border);
+  border-radius:12px;padding:14px;display:flex;align-items:center;gap:10px;
+}
+.rec-icon{font-size:22px;flex-shrink:0}
+.rec-text{font-size:13px;line-height:1.5;color:var(--text2)}
+.rec-text strong{color:var(--text);display:block;margin-bottom:2px;font-size:13px}
+
+/* Air quality */
+.aqi-bar{
+  height:10px;border-radius:6px;margin:12px 0;
+  background:linear-gradient(90deg,#4caf50,#ffeb3b,#ff9800,#f44336,#9c27b0,#7b1fa2);
+  position:relative;
+}
+.aqi-pointer{
+  position:absolute;top:-4px;width:18px;height:18px;
+  border-radius:50%;background:#fff;border:3px solid #333;
+  transform:translateX(-50%);transition:left 1s ease;
+}
+
+/* History chart */
+.mini-chart{display:flex;align-items:flex-end;gap:4px;height:60px;margin-top:12px}
+.bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.bar{width:100%;border-radius:4px 4px 0 0;transition:height 1s ease;min-height:4px}
+.bar-label{font-size:10px;color:var(--text2)}
+
+/* Tabs */
+.tab-row{display:flex;gap:4px;margin-bottom:16px;background:rgba(255,255,255,0.03);border-radius:10px;padding:4px}
+.tab{
+  flex:1;padding:8px;border-radius:8px;border:none;background:transparent;
+  font-family:var(--font);font-size:12px;color:var(--text2);cursor:pointer;transition:all 0.2s;
+}
+.tab.active{background:rgba(100,181,246,0.15);color:var(--accent)}
+
+/* Animations */
+@keyframes fadeDown{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.card:nth-child(1){animation-delay:0.1s}
+.card:nth-child(2){animation-delay:0.2s}
+.card:nth-child(3){animation-delay:0.3s}
+.card:nth-child(4){animation-delay:0.4s}
+
+/* Empty state */
+.empty-state{
+  text-align:center;padding:60px 20px;
+  animation:fadeUp 0.8s ease both;
+}
+.empty-icon{font-size:64px;margin-bottom:16px;opacity:0.4}
+.empty-text{color:var(--text2);font-size:15px}
+
+/* Section label */
+.section-label{
+  font-size:11px;color:var(--text2);font-weight:600;
+  letter-spacing:1.5px;text-transform:uppercase;margin-bottom:14px;
+  display:flex;align-items:center;gap:8px;
+}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* Scroll btn */
+.scroll-hint{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text2);margin-top:6px}
+
+/* Error */
+.error-toast{
+  position:fixed;bottom:24px;right:24px;
+  background:#1a0a0a;border:1px solid rgba(239,83,80,0.5);
+  color:#ffb3b3;padding:12px 18px;border-radius:12px;
+  font-size:13px;z-index:100;transform:translateY(80px);
+  transition:transform 0.3s;pointer-events:none;
+}
+.error-toast.show{transform:translateY(0)}
+</style>
+</head>
+<body>
+
+<!-- Stars -->
+<div class="bg-stars" id="stars"></div>
+
+<!-- Error toast -->
+<div class="error-toast" id="toast"></div>
+
+<div class="app">
+  <!-- Header -->
+  <div class="header">
+    <h1>طقسي</h1>
+    <div id="liveTag" style="display:none;margin-top:10px;align-items:center;gap:6px;justify-content:center;font-size:12px;color:#66bb6a"><span style="width:7px;height:7px;border-radius:50%;background:#66bb6a;display:inline-block;animation:pulse 2s infinite"></span>📡 بيانات مباشرة ومحدّثة</div>
+  </div>
+
+  <!-- Search -->
+  <div class="search-wrap">
+    <div class="search-box">
+      <input class="search-input" id="cityInput" placeholder="🔍  ابحث عن مدينتك..." />
+      <button class="search-btn" id="searchBtn" onclick="search()">🔍 ابحث</button>
+    </div>
+    <div id="owmKeyWrap" style="margin-top:10px;display:flex;gap:8px;align-items:center;justify-content:center">
+      <input id="owmKey" class="city-input" style="max-width:340px;font-size:12px;border-radius:30px;padding:7px 16px" placeholder="🔑 أدخل OpenWeatherMap API Key للبيانات الحقيقية (اختياري)" />
+      <button onclick="saveOWMKey()" style="padding:7px 14px;border-radius:20px;border:1px solid var(--border);background:rgba(100,181,246,0.1);color:var(--accent);font-family:var(--font);font-size:12px;cursor:pointer">حفظ</button>
+      <span id="owmStatus" style="font-size:11px;color:var(--text2)"></span>
+    </div>
+  </div>
+
+  <!-- Quick cities tabs -->
+  <div style="max-width:900px;margin:0 auto 8px">
+    <div class="tab-row" id="regionTabs">
+      <button class="tab active" onclick="filterRegion('all',this)">🌍 الكل</button>
+      <button class="tab" onclick="filterRegion('gulf',this)">🌊 الخليج</button>
+      <button class="tab" onclick="filterRegion('arab',this)">🌙 عربية</button>
+      <button class="tab" onclick="filterRegion('asia',this)">🏯 آسيا</button>
+      <button class="tab" onclick="filterRegion('europe',this)">🏰 أوروبا</button>
+      <button class="tab" onclick="filterRegion('america',this)">🗽 أمريكا</button>
+    </div>
+  </div>
+  <div class="quick-cities" id="quickCities"></div>
+
+  <!-- Empty state -->
+  <div class="empty-state" id="emptyState">
+    <div class="empty-icon">🌍</div>
+    <div class="empty-text">ابحث عن مدينتك أو اختر من القائمة لعرض تفاصيل الطقس</div>
+  </div>
+
+  <!-- Weather content -->
+  <div id="weatherContent" style="display:none">
+
+    <!-- Row 1: Current + AI -->
+    <div class="main-grid">
+
+      <!-- Current weather card -->
+      <div class="card" id="currentCard">
+        <div class="weather-hero">
+          <div class="weather-icon-big" id="mainIcon">⛅</div>
+          <div class="weather-right">
+            <div class="city-label"><span id="countryFlag">🌍</span><span id="countryName">—</span></div>
+            <div class="city-name-big" id="mainCity">—</div>
+            <div class="temp-big" id="mainTemp">—<sup>°م</sup></div>
+            <div class="desc-badge" id="mainDesc">—</div>
+          </div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat"><div class="stat-icon">💧</div><div class="stat-label">الرطوبة</div><div class="stat-value" id="sHumidity">—</div></div>
+          <div class="stat"><div class="stat-icon">💨</div><div class="stat-label">الرياح</div><div class="stat-value" id="sWind">—</div></div>
+          <div class="stat"><div class="stat-icon">🌡️</div><div class="stat-label">الإحساس</div><div class="stat-value" id="sFeels">—</div></div>
+          <div class="stat"><div class="stat-icon">👁️</div><div class="stat-label">الرؤية</div><div class="stat-value" id="sVis">—</div></div>
+          <div class="stat"><div class="stat-icon">🔵</div><div class="stat-label">الضغط</div><div class="stat-value" id="sPres">—</div></div>
+          <div class="stat"><div class="stat-icon">☁️</div><div class="stat-label">الغيوم</div><div class="stat-value" id="sCloud">—</div></div>
+        </div>
+        <div class="gauge-row">
+          <div class="gauge-box">
+            <div class="gauge-label">مؤشر UV</div>
+            <div class="gauge-bar"><div class="gauge-fill" id="uvBar" style="background:linear-gradient(90deg,#4caf50,#ff9800)"></div></div>
+            <div class="gauge-val" id="uvVal">—</div>
+          </div>
+          <div class="gauge-box">
+            <div class="gauge-label">جودة الهواء</div>
+            <div class="gauge-bar"><div class="gauge-fill" id="aqiBar" style="background:linear-gradient(90deg,#4caf50,#f44336)"></div></div>
+            <div class="gauge-val" id="aqiVal">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Analysis card -->
+      <div class="card" id="aiCard">
+        <div class="ai-header">
+          <div class="ai-dot"></div>
+          <div class="ai-title">تقرير اليوم</div>
+        </div>
+        <div class="ai-text" id="aiText"><div class="typing-dots"><span></span><span></span><span></span></div></div>
+        <div class="chat-section">
+          <div class="section-label">💬 لديك سؤال؟</div>
+          <div class="quick-qs" id="quickQs"></div>
+          <div class="chat-toolbar">
+            <span class="chat-count" id="chatCount">0 رسالة</span>
+            <button class="clear-btn" onclick="clearChat()">🗑️ بداية جديدة</button>
+          </div>
+          <div class="chat-history" id="chatHistory"></div>
+          <div class="chat-input-row">
+            <input class="chat-input" id="chatInput" placeholder="اسألني عن الطقس، الملابس، أفضل الأوقات للخروج..." />
+            <button class="send-btn" id="sendBtn" onclick="sendChat()">➤</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2: Hourly forecast -->
+    <div class="card full" id="hourlyCard">
+      <div class="section-label">توقعات كل ساعة</div>
+      <div class="hourly-scroll" id="hourlyList"></div>
+    </div>
+
+    <!-- Row 3: 7-day forecast -->
+    <div class="card full" id="forecastCard">
+      <div class="section-label">توقعات 7 أيام</div>
+      <div class="forecast-scroll" id="forecastList"></div>
+    </div>
+
+    <!-- Row 4: Sun + Recommendations -->
+    <div class="main-grid">
+
+      <!-- Sun times + mini chart -->
+      <div class="card">
+        <div class="section-label">الشمس والقمر</div>
+        <div class="sun-row">
+          <div class="sun-item"><div class="sun-icon">🌅</div><div class="sun-label">الشروق</div><div class="sun-time" id="sunRise">—</div></div>
+          <div class="sun-divider"></div>
+          <div class="sun-item"><div class="sun-icon">🌓</div><div class="sun-label">طلوع القمر</div><div class="sun-time" id="moonRise">—</div></div>
+          <div class="sun-divider"></div>
+          <div class="sun-item"><div class="sun-icon">🌇</div><div class="sun-label">الغروب</div><div class="sun-time" id="sunSet">—</div></div>
+        </div>
+        <div class="section-label" style="margin-top:20px">حرارة آخر 7 أيام (°م)</div>
+        <div class="mini-chart" id="histChart"></div>
+      </div>
+
+      <!-- Recommendations -->
+      <div class="card">
+        <div class="section-label">توصيات اليوم</div>
+        <div id="alertBox" class="alert-box hidden">
+          <div class="alert-icon">⚠️</div>
+          <div class="alert-text" id="alertText"></div>
+        </div>
+        <div class="recs-grid" id="recsList"></div>
+      </div>
+    </div>
+
+    <!-- Row 5: Map -->
+    <div class="card full">
+      <div class="section-label">الموقع الجغرافي</div>
+      <div class="map-placeholder" onclick="openMap()" id="mapBox">
+        <div class="map-grid"></div>
+        <div class="map-pin" id="mapPin">📍</div>
+        <div class="map-label" id="mapLabel">انقر لعرض الخريطة</div>
+      </div>
+    </div>
+
+  </div><!-- end weatherContent -->
+</div>
+
+<script>
+// === Data ===
+const DB = {
+  // === الخليج ===
+  'جدة':              { region:'gulf', icon:'🌤', temp:34, feels:37, humidity:65, wind:15, vis:'10 كم', pressure:'1008 هPa', clouds:'30%', uv:8,  aqi:45, country:'🇸🇦 السعودية',  desc:'غائم جزئياً',     sunrise:'05:42', sunset:'18:58', moonrise:'22:10', alert:null, lat:21.5,  lng:39.2  },
+  'الرياض':           { region:'gulf', icon:'☀️', temp:39, feels:43, humidity:18, wind:10, vis:'15 كم', pressure:'1002 هPa', clouds:'5%',  uv:11, aqi:60, country:'🇸🇦 السعودية',  desc:'مشمس وحار',      sunrise:'05:50', sunset:'18:52', moonrise:'21:30', alert:'حرارة شديدة — تجنب الخروج 11-3',      lat:24.7,  lng:46.7  },
+  'مكة المكرمة':      { region:'gulf', icon:'🌡️', temp:41, feels:46, humidity:16, wind:8,  vis:'12 كم', pressure:'999 هPa',  clouds:'10%', uv:12, aqi:55, country:'🇸🇦 السعودية',  desc:'حار جداً',        sunrise:'05:44', sunset:'18:56', moonrise:'22:00', alert:'درجات قصوى — احرص على الترطيب',        lat:21.4,  lng:39.8  },
+  'المدينة المنورة':  { region:'gulf', icon:'⛅',  temp:36, feels:38, humidity:25, wind:12, vis:'14 كم', pressure:'1005 هPa', clouds:'20%', uv:9,  aqi:40, country:'🇸🇦 السعودية',  desc:'مشمس أحياناً',   sunrise:'05:48', sunset:'18:54', moonrise:'21:50', alert:null, lat:24.5,  lng:39.6  },
+  'الدمام':           { region:'gulf', icon:'🌤', temp:38, feels:42, humidity:55, wind:20, vis:'9 كم',  pressure:'1004 هPa', clouds:'20%', uv:10, aqi:52, country:'🇸🇦 السعودية',  desc:'دافئ ورطب',       sunrise:'05:45', sunset:'18:50', moonrise:'21:45', alert:null, lat:26.4,  lng:50.1  },
+  'الطائف':           { region:'gulf', icon:'⛅',  temp:28, feels:28, humidity:40, wind:14, vis:'16 كم', pressure:'1010 هPa', clouds:'30%', uv:7,  aqi:30, country:'🇸🇦 السعودية',  desc:'معتدل ومنعش',     sunrise:'05:46', sunset:'18:55', moonrise:'22:05', alert:null, lat:21.3,  lng:40.4  },
+  'أبوظبي':           { region:'gulf', icon:'☀️', temp:38, feels:44, humidity:68, wind:16, vis:'9 كم',  pressure:'1005 هPa', clouds:'15%', uv:10, aqi:48, country:'🇦🇪 الإمارات',  desc:'حار ورطب',        sunrise:'05:52', sunset:'18:42', moonrise:'21:05', alert:null, lat:24.5,  lng:54.4  },
+  'دبي':              { region:'gulf', icon:'🌤', temp:37, feels:41, humidity:70, wind:18, vis:'8 كم',  pressure:'1006 هPa', clouds:'25%', uv:9,  aqi:50, country:'🇦🇪 الإمارات',  desc:'دافئ ورطب',       sunrise:'05:55', sunset:'18:40', moonrise:'21:10', alert:null, lat:25.2,  lng:55.3  },
+  'الكويت':           { region:'gulf', icon:'☀️', temp:40, feels:45, humidity:25, wind:22, vis:'12 كم', pressure:'1000 هPa', clouds:'5%',  uv:11, aqi:65, country:'🇰🇼 الكويت',    desc:'حار جداً وجاف',  sunrise:'05:40', sunset:'18:48', moonrise:'21:20', alert:'رياح شديدة مع غبار', lat:29.4,  lng:47.9  },
+  'الدوحة':           { region:'gulf', icon:'🌤', temp:36, feels:40, humidity:60, wind:15, vis:'10 كم', pressure:'1006 هPa', clouds:'20%', uv:9,  aqi:45, country:'🇶🇦 قطر',       desc:'حار ورطب',        sunrise:'05:38', sunset:'18:46', moonrise:'21:15', alert:null, lat:25.3,  lng:51.5  },
+  'المنامة':          { region:'gulf', icon:'🌤', temp:35, feels:39, humidity:65, wind:18, vis:'8 كم',  pressure:'1007 هPa', clouds:'25%', uv:8,  aqi:50, country:'🇧🇭 البحرين',   desc:'دافئ ورطب',       sunrise:'05:42', sunset:'18:44', moonrise:'21:18', alert:null, lat:26.2,  lng:50.6  },
+  'مسقط':             { region:'gulf', icon:'☀️', temp:38, feels:43, humidity:55, wind:12, vis:'12 كم', pressure:'1004 هPa', clouds:'10%', uv:10, aqi:42, country:'🇴🇲 عُمان',     desc:'حار وجاف',        sunrise:'05:30', sunset:'18:30', moonrise:'20:50', alert:null, lat:23.6,  lng:58.6  },
+  // === عربية ===
+  'القاهرة':          { region:'arab', icon:'⛅',  temp:29, feels:31, humidity:50, wind:12, vis:'10 كم', pressure:'1012 هPa', clouds:'35%', uv:7,  aqi:75, country:'🇪🇬 مصر',       desc:'معتدل وغائم',     sunrise:'05:30', sunset:'18:45', moonrise:'20:50', alert:null, lat:30.1,  lng:31.2  },
+  'الإسكندرية':       { region:'arab', icon:'🌦️', temp:25, feels:25, humidity:70, wind:20, vis:'8 كم',  pressure:'1014 هPa', clouds:'50%', uv:5,  aqi:55, country:'🇪🇬 مصر',       desc:'بارد ورطب',       sunrise:'05:25', sunset:'18:48', moonrise:'21:00', alert:null, lat:31.2,  lng:29.9  },
+  'بغداد':            { region:'arab', icon:'☀️', temp:42, feels:47, humidity:15, wind:14, vis:'14 كم', pressure:'1000 هPa', clouds:'5%',  uv:11, aqi:80, country:'🇮🇶 العراق',    desc:'حار جداً وجاف',  sunrise:'05:22', sunset:'18:58', moonrise:'21:30', alert:'موجة حر شديدة',  lat:33.3,  lng:44.4  },
+  'بيروت':            { region:'arab', icon:'🌤', temp:26, feels:27, humidity:65, wind:14, vis:'15 كم', pressure:'1013 هPa', clouds:'30%', uv:6,  aqi:40, country:'🇱🇧 لبنان',     desc:'دافئ ومعتدل',     sunrise:'05:15', sunset:'19:05', moonrise:'21:40', alert:null, lat:33.9,  lng:35.5  },
+  'عمّان':            { region:'arab', icon:'⛅',  temp:24, feels:23, humidity:45, wind:16, vis:'20 كم', pressure:'1014 هPa', clouds:'25%', uv:6,  aqi:35, country:'🇯🇴 الأردن',    desc:'معتدل وجميل',     sunrise:'05:20', sunset:'19:00', moonrise:'21:35', alert:null, lat:31.9,  lng:35.9  },
+  'دمشق':             { region:'arab', icon:'☀️', temp:28, feels:28, humidity:35, wind:10, vis:'25 كم', pressure:'1012 هPa', clouds:'10%', uv:8,  aqi:45, country:'🇸🇾 سوريا',     desc:'مشمس ودافئ',      sunrise:'05:18', sunset:'19:02', moonrise:'21:38', alert:null, lat:33.5,  lng:36.3  },
+  'الخرطوم':          { region:'arab', icon:'☀️', temp:43, feels:48, humidity:12, wind:8,  vis:'15 كم', pressure:'998 هPa',  clouds:'5%',  uv:12, aqi:70, country:'🇸🇩 السودان',   desc:'حار جداً وجاف',  sunrise:'05:10', sunset:'18:20', moonrise:'20:30', alert:'حرارة قصوى — تجنب الشمس', lat:15.6,  lng:32.5  },
+  'تونس':             { region:'arab', icon:'🌤', temp:22, feels:22, humidity:60, wind:15, vis:'18 كم', pressure:'1016 هPa', clouds:'30%', uv:6,  aqi:30, country:'🇹🇳 تونس',      desc:'ربيعي ومعتدل',   sunrise:'05:00', sunset:'19:15', moonrise:'21:50', alert:null, lat:36.8,  lng:10.2  },
+  'الجزائر':          { region:'arab', icon:'⛅',  temp:20, feels:19, humidity:65, wind:18, vis:'15 كم', pressure:'1015 هPa', clouds:'45%', uv:5,  aqi:35, country:'🇩🇿 الجزائر',   desc:'معتدل وغائم',     sunrise:'04:55', sunset:'19:20', moonrise:'22:00', alert:null, lat:36.7,  lng:3.1   },
+  'الرباط':           { region:'arab', icon:'🌤', temp:18, feels:17, humidity:70, wind:20, vis:'12 كم', pressure:'1016 هPa', clouds:'40%', uv:5,  aqi:28, country:'🇲🇦 المغرب',    desc:'معتدل وجميل',     sunrise:'04:50', sunset:'19:25', moonrise:'22:10', alert:null, lat:34.0,  lng:-6.8  },
+  // === آسيا ===
+  'طوكيو':            { region:'asia', icon:'🌸', temp:22, feels:22, humidity:60, wind:15, vis:'12 كم', pressure:'1015 هPa', clouds:'40%', uv:5,  aqi:35, country:'🇯🇵 اليابان',   desc:'ربيعي ومعتدل',   sunrise:'04:45', sunset:'18:35', moonrise:'20:30', alert:null, lat:35.7,  lng:139.7 },
+  'بكين':             { region:'asia', icon:'🌥️', temp:20, feels:18, humidity:45, wind:18, vis:'10 كم', pressure:'1018 هPa', clouds:'55%', uv:4,  aqi:95, country:'🇨🇳 الصين',     desc:'غائم وبارد',      sunrise:'05:05', sunset:'18:55', moonrise:'21:00', alert:'جودة هواء سيئة',  lat:39.9,  lng:116.4 },
+  'بومباي':           { region:'asia', icon:'🌧️', temp:30, feels:36, humidity:88, wind:20, vis:'4 كم',  pressure:'1005 هPa', clouds:'95%', uv:3,  aqi:60, country:'🇮🇳 الهند',     desc:'موسم الأمطار',    sunrise:'05:55', sunset:'19:05', moonrise:'21:30', alert:'أمطار موسمية غزيرة', lat:19.1,  lng:72.9  },
+  'سنغافورة':         { region:'asia', icon:'🌦️', temp:31, feels:36, humidity:85, wind:10, vis:'8 كم',  pressure:'1009 هPa', clouds:'70%', uv:7,  aqi:40, country:'🇸🇬 سنغافورة',  desc:'حار ورطب',        sunrise:'06:55', sunset:'19:10', moonrise:'21:45', alert:null, lat:1.3,   lng:103.8 },
+  'بانكوك':           { region:'asia', icon:'⛅',  temp:33, feels:38, humidity:75, wind:12, vis:'9 كم',  pressure:'1008 هPa', clouds:'50%', uv:8,  aqi:55, country:'🇹🇭 تايلاند',   desc:'حار ورطب',        sunrise:'05:55', sunset:'18:30', moonrise:'20:50', alert:null, lat:13.8,  lng:100.5 },
+  'كوالالمبور':       { region:'asia', icon:'🌧️', temp:29, feels:34, humidity:82, wind:8,  vis:'6 كم',  pressure:'1009 هPa', clouds:'80%', uv:5,  aqi:45, country:'🇲🇾 ماليزيا',   desc:'ممطر ورطب',       sunrise:'06:55', sunset:'19:00', moonrise:'21:20', alert:null, lat:3.1,   lng:101.7 },
+  'إسطنبول':          { region:'asia', icon:'⛅',  temp:18, feels:16, humidity:65, wind:20, vis:'12 كم', pressure:'1015 هPa', clouds:'55%', uv:4,  aqi:40, country:'🇹🇷 تركيا',     desc:'بارد ومعتدل',     sunrise:'05:00', sunset:'19:30', moonrise:'22:00', alert:null, lat:41.0,  lng:28.9  },
+  'طهران':            { region:'asia', icon:'🌤', temp:24, feels:23, humidity:35, wind:14, vis:'18 كم', pressure:'1013 هPa', clouds:'25%', uv:6,  aqi:65, country:'🇮🇷 إيران',     desc:'معتدل وجاف',      sunrise:'05:10', sunset:'19:40', moonrise:'22:10', alert:null, lat:35.7,  lng:51.4  },
+  'كراتشي':           { region:'asia', icon:'🌤', temp:35, feels:40, humidity:65, wind:15, vis:'10 كم', pressure:'1005 هPa', clouds:'20%', uv:9,  aqi:70, country:'🇵🇰 باكستان',   desc:'حار ورطب',        sunrise:'05:40', sunset:'18:55', moonrise:'21:15', alert:null, lat:24.9,  lng:67.0  },
+  // === أوروبا ===
+  'لندن':             { region:'europe', icon:'🌧️', temp:13, feels:10, humidity:82, wind:22, vis:'6 كم',  pressure:'1018 هPa', clouds:'90%', uv:2,  aqi:25, country:'🇬🇧 بريطانيا', desc:'ممطر وبارد',      sunrise:'04:58', sunset:'20:10', moonrise:'23:00', alert:'مطر غزير اليوم', lat:51.5,  lng:-0.1  },
+  'باريس':            { region:'europe', icon:'🌦️', temp:16, feels:14, humidity:75, wind:16, vis:'8 كم',  pressure:'1016 هPa', clouds:'70%', uv:3,  aqi:45, country:'🇫🇷 فرنسا',   desc:'ممطر خفيف',       sunrise:'05:10', sunset:'20:20', moonrise:'22:30', alert:null, lat:48.9,  lng:2.3   },
+  'برلين':            { region:'europe', icon:'⛅',  temp:14, feels:12, humidity:70, wind:18, vis:'10 كم', pressure:'1017 هPa', clouds:'60%', uv:3,  aqi:22, country:'🇩🇪 ألمانيا',  desc:'بارد وغائم',      sunrise:'04:50', sunset:'20:25', moonrise:'22:45', alert:null, lat:52.5,  lng:13.4  },
+  'مدريد':            { region:'europe', icon:'☀️', temp:22, feels:21, humidity:40, wind:12, vis:'20 كم', pressure:'1015 هPa', clouds:'15%', uv:6,  aqi:30, country:'🇪🇸 إسبانيا',  desc:'مشمس ومعتدل',    sunrise:'05:05', sunset:'20:30', moonrise:'22:20', alert:null, lat:40.4,  lng:-3.7  },
+  'روما':             { region:'europe', icon:'🌤', temp:20, feels:20, humidity:55, wind:10, vis:'18 كم', pressure:'1014 هPa', clouds:'30%', uv:6,  aqi:35, country:'🇮🇹 إيطاليا',  desc:'معتدل وجميل',     sunrise:'05:00', sunset:'19:55', moonrise:'22:15', alert:null, lat:41.9,  lng:12.5  },
+  'أمستردام':         { region:'europe', icon:'🌧️', temp:12, feels:10, humidity:85, wind:24, vis:'5 كم',  pressure:'1019 هPa', clouds:'95%', uv:2,  aqi:20, country:'🇳🇱 هولندا',   desc:'ممطر وعاصف',      sunrise:'04:45', sunset:'20:35', moonrise:'23:10', alert:'رياح قوية',  lat:52.4,  lng:4.9   },
+  'مدينة فيينا':      { region:'europe', icon:'⛅',  temp:15, feels:13, humidity:68, wind:14, vis:'12 كم', pressure:'1016 هPa', clouds:'50%', uv:4,  aqi:25, country:'🇦🇹 النمسا',   desc:'بارد ومعتدل',     sunrise:'04:55', sunset:'20:18', moonrise:'22:40', alert:null, lat:48.2,  lng:16.4  },
+  'زيورخ':            { region:'europe', icon:'🌥️', temp:13, feels:11, humidity:72, wind:16, vis:'10 كم', pressure:'1018 هPa', clouds:'65%', uv:3,  aqi:18, country:'🇨🇭 سويسرا',   desc:'غائم وبارد',      sunrise:'05:00', sunset:'20:22', moonrise:'22:50', alert:null, lat:47.4,  lng:8.5   },
+  // === أفريقيا وأخرى ===
+  'نيروبي':            { region:'arab', icon:'⛅',  temp:20, feels:19, humidity:65, wind:12, vis:'15 كم', pressure:'1018 هPa', clouds:'50%', uv:6,  aqi:28, country:'🇰🇪 كينيا',     desc:'معتدل وغائم',     sunrise:'06:20', sunset:'18:30', moonrise:'20:45', alert:null, lat:-1.3,  lng:36.8  },
+  'أديس أبابا':        { region:'arab', icon:'🌦️', temp:17, feels:15, humidity:70, wind:10, vis:'10 كم', pressure:'1022 هPa', clouds:'60%', uv:5,  aqi:35, country:'🇪🇹 إثيوبيا',   desc:'بارد وممطر',      sunrise:'06:05', sunset:'18:15', moonrise:'20:30', alert:null, lat:9.0,   lng:38.7  },
+  'لاغوس':            { region:'arab', icon:'🌧️', temp:28, feels:33, humidity:85, wind:15, vis:'5 كم',  pressure:'1009 هPa', clouds:'85%', uv:4,  aqi:55, country:'🇳🇬 نيجيريا',   desc:'ممطر ورطب',       sunrise:'06:15', sunset:'18:40', moonrise:'21:00', alert:null, lat:6.5,   lng:3.4   },
+  'جوهانسبرغ':        { region:'arab', icon:'🌤', temp:16, feels:14, humidity:50, wind:14, vis:'20 كم', pressure:'1018 هPa', clouds:'25%', uv:3,  aqi:30, country:'🇿🇦 جنوب أفريقيا',desc:'بارد ومشمس',      sunrise:'06:30', sunset:'17:40', moonrise:'20:00', alert:null, lat:-26.2, lng:28.0  },
+  'الدار البيضاء':    { region:'arab', icon:'🌤', temp:19, feels:18, humidity:68, wind:18, vis:'12 كم', pressure:'1015 هPa', clouds:'35%', uv:5,  aqi:32, country:'🇲🇦 المغرب',    desc:'معتدل وجميل',     sunrise:'04:52', sunset:'19:22', moonrise:'22:05', alert:null, lat:33.6,  lng:-7.6  },
+  // === آسيا إضافية ===
+  'سيول':              { region:'asia', icon:'🌤', temp:17, feels:15, humidity:55, wind:16, vis:'15 كم', pressure:'1018 هPa', clouds:'30%', uv:5,  aqi:48, country:'🇰🇷 كوريا الجنوبية',desc:'معتدل ومنعش', sunrise:'05:20', sunset:'19:05', moonrise:'21:20', alert:null, lat:37.6,  lng:127.0 },
+  'شنغهاي':           { region:'asia', icon:'🌥️', temp:21, feels:20, humidity:65, wind:14, vis:'8 كم',  pressure:'1014 هPa', clouds:'55%', uv:4,  aqi:80, country:'🇨🇳 الصين',     desc:'غائم ومعتدل',     sunrise:'05:10', sunset:'18:45', moonrise:'20:55', alert:null, lat:31.2,  lng:121.5 },
+  'مانيلا':           { region:'asia', icon:'🌧️', temp:30, feels:36, humidity:86, wind:16, vis:'5 كم',  pressure:'1006 هPa', clouds:'90%', uv:4,  aqi:50, country:'🇵🇭 الفلبين',   desc:'ممطر وحار',       sunrise:'05:40', sunset:'18:10', moonrise:'20:25', alert:'أمطار غزيرة',  lat:14.6,  lng:121.0 },
+  'جاكرتا':           { region:'asia', icon:'🌦️', temp:29, feels:34, humidity:80, wind:10, vis:'7 كم',  pressure:'1008 هPa', clouds:'75%', uv:5,  aqi:65, country:'🇮🇩 إندونيسيا',  desc:'ممطر ورطب',       sunrise:'05:50', sunset:'17:55', moonrise:'20:10', alert:null, lat:-6.2,  lng:106.8 },
+  'دلهي':             { region:'asia', icon:'☀️', temp:38, feels:42, humidity:25, wind:12, vis:'10 كم', pressure:'1002 هPa', clouds:'10%', uv:10, aqi:120,country:'🇮🇳 الهند',     desc:'حار وجاف',        sunrise:'05:25', sunset:'19:10', moonrise:'21:35', alert:'تلوث هواء مرتفع',lat:28.6,  lng:77.2  },
+  'كولومبو':          { region:'asia', icon:'🌦️', temp:30, feels:35, humidity:80, wind:14, vis:'8 كم',  pressure:'1007 هPa', clouds:'70%', uv:6,  aqi:42, country:'🇱🇰 سريلانكا',  desc:'حار وممطر',       sunrise:'05:55', sunset:'18:20', moonrise:'20:40', alert:null, lat:6.9,   lng:79.9  },
+  'تبليسي':           { region:'asia', icon:'⛅',  temp:18, feels:16, humidity:60, wind:12, vis:'16 كم', pressure:'1015 هPa', clouds:'45%', uv:5,  aqi:28, country:'🇬🇪 جورجيا',    desc:'معتدل وغائم',     sunrise:'05:05', sunset:'19:50', moonrise:'22:15', alert:null, lat:41.7,  lng:44.8  },
+  // === أوروبا إضافية ===
+  'برشلونة':          { region:'europe', icon:'☀️', temp:21, feels:21, humidity:55, wind:12, vis:'20 كم', pressure:'1014 هPa', clouds:'15%', uv:6, aqi:32, country:'🇪🇸 إسبانيا',  desc:'مشمس ودافئ',     sunrise:'05:10', sunset:'20:28', moonrise:'22:18', alert:null, lat:41.4,  lng:2.2   },
+  'أثينا':            { region:'europe', icon:'☀️', temp:22, feels:22, humidity:45, wind:10, vis:'25 كم', pressure:'1015 هPa', clouds:'10%', uv:7, aqi:35, country:'🇬🇷 اليونان',  desc:'مشمس ومعتدل',    sunrise:'05:02', sunset:'19:48', moonrise:'22:08', alert:null, lat:37.9,  lng:23.7  },
+  'براغ':             { region:'europe', icon:'🌥️', temp:13, feels:11, humidity:72, wind:14, vis:'10 كم', pressure:'1017 هPa', clouds:'65%', uv:3, aqi:20, country:'🇨🇿 التشيك',   desc:'غائم وبارد',      sunrise:'04:48', sunset:'20:20', moonrise:'22:42', alert:null, lat:50.1,  lng:14.4  },
+  'وارسو':            { region:'europe', icon:'🌦️', temp:11, feels:9,  humidity:78, wind:18, vis:'8 كم',  pressure:'1016 هPa', clouds:'80%', uv:2, aqi:25, country:'🇵🇱 بولندا',   desc:'بارد وممطر',      sunrise:'04:40', sunset:'20:28', moonrise:'22:52', alert:null, lat:52.2,  lng:21.0  },
+  'ستوكهولم':         { region:'europe', icon:'⛅',  temp:10, feels:7,  humidity:75, wind:16, vis:'12 كم', pressure:'1020 هPa', clouds:'55%', uv:3, aqi:15, country:'🇸🇪 السويد',   desc:'بارد ومعتدل',     sunrise:'03:50', sunset:'21:05', moonrise:'23:30', alert:null, lat:59.3,  lng:18.1  },
+  'هلسنكي':           { region:'europe', icon:'🌥️', temp:9,  feels:6,  humidity:72, wind:20, vis:'10 كم', pressure:'1021 هPa', clouds:'70%', uv:2, aqi:12, country:'🇫🇮 فنلندا',   desc:'بارد وغائم',      sunrise:'03:40', sunset:'21:10', moonrise:'23:40', alert:null, lat:60.2,  lng:24.9  },
+  'ليسبون':           { region:'europe', icon:'🌤', temp:19, feels:18, humidity:60, wind:14, vis:'18 كم', pressure:'1015 هPa', clouds:'30%', uv:5, aqi:28, country:'🇵🇹 البرتغال',  desc:'معتدل ومشمس',    sunrise:'04:55', sunset:'20:30', moonrise:'22:22', alert:null, lat:38.7,  lng:-9.1  },
+  'بودابست':          { region:'europe', icon:'⛅',  temp:16, feels:14, humidity:65, wind:12, vis:'14 كم', pressure:'1016 هPa', clouds:'45%', uv:4, aqi:28, country:'🇭🇺 المجر',    desc:'معتدل وغائم',     sunrise:'04:52', sunset:'20:15', moonrise:'22:35', alert:null, lat:47.5,  lng:19.1  },
+  // === أمريكا ===
+  'نيويورك':          { region:'america', icon:'🌥️', temp:19, feels:17, humidity:60, wind:20, vis:'10 كم', pressure:'1020 هPa', clouds:'50%', uv:4, aqi:30, country:'🇺🇸 أمريكا',   desc:'غائم ومعتدل',    sunrise:'05:42', sunset:'19:58', moonrise:'21:40', alert:null, lat:40.7,  lng:-74.0 },
+  'لوس أنجلوس':       { region:'america', icon:'☀️', temp:24, feels:24, humidity:45, wind:14, vis:'20 كم', pressure:'1015 هPa', clouds:'10%', uv:7, aqi:55, country:'🇺🇸 أمريكا',   desc:'مشمس وجميل',     sunrise:'05:48', sunset:'19:45', moonrise:'21:20', alert:null, lat:34.1,  lng:-118.2},
+  'ميامي':            { region:'america', icon:'⛅',  temp:28, feels:32, humidity:80, wind:18, vis:'8 كم',  pressure:'1013 هPa', clouds:'45%', uv:8, aqi:35, country:'🇺🇸 أمريكا',   desc:'دافئ ورطب',      sunrise:'06:15', sunset:'19:55', moonrise:'21:55', alert:null, lat:25.8,  lng:-80.2 },
+  'تورنتو':           { region:'america', icon:'🌦️', temp:14, feels:12, humidity:70, wind:18, vis:'10 كم', pressure:'1018 هPa', clouds:'60%', uv:3, aqi:22, country:'🇨🇦 كندا',     desc:'بارد وممطر',      sunrise:'05:35', sunset:'20:05', moonrise:'22:00', alert:null, lat:43.7,  lng:-79.4 },
+  'مكسيكو سيتي':      { region:'america', icon:'🌤', temp:20, feels:20, humidity:50, wind:10, vis:'15 كم', pressure:'1022 هPa', clouds:'30%', uv:8, aqi:65, country:'🇲🇽 المكسيك',  desc:'معتدل ومنعش',    sunrise:'05:58', sunset:'19:38', moonrise:'21:30', alert:null, lat:19.4,  lng:-99.1 },
+  'بوينس آيرس':       { region:'america', icon:'🌥️', temp:15, feels:13, humidity:65, wind:16, vis:'12 كم', pressure:'1016 هPa', clouds:'55%', uv:2, aqi:28, country:'🇦🇷 الأرجنتين',desc:'بارد خريفي',      sunrise:'07:10', sunset:'17:50', moonrise:'20:20', alert:null, lat:-34.6, lng:-58.4 },
+  'ساو باولو':        { region:'america', icon:'🌦️', temp:22, feels:23, humidity:75, wind:12, vis:'7 كم',  pressure:'1014 هPa', clouds:'70%', uv:3, aqi:40, country:'🇧🇷 البرازيل',  desc:'ممطر خفيف',      sunrise:'06:05', sunset:'17:55', moonrise:'20:30', alert:null, lat:-23.5, lng:-46.6 },
+  'شيكاغو':           { region:'america', icon:'🌥️', temp:16, feels:13, humidity:62, wind:28, vis:'12 كم', pressure:'1019 هPa', clouds:'55%', uv:4, aqi:35, country:'🇺🇸 أمريكا',   desc:'غائم وعاصف',     sunrise:'05:20', sunset:'19:52', moonrise:'21:30', alert:'رياح قوية', lat:41.9,  lng:-87.6 },
+  'سياتل':            { region:'america', icon:'🌧️', temp:14, feels:11, humidity:80, wind:16, vis:'8 كم',  pressure:'1016 هPa', clouds:'88%', uv:2, aqi:20, country:'🇺🇸 أمريكا',   desc:'ممطر وبارد',     sunrise:'05:00', sunset:'20:20', moonrise:'22:10', alert:null, lat:47.6,  lng:-122.3},
+  'دنفر':             { region:'america', icon:'☀️', temp:18, feels:17, humidity:30, wind:14, vis:'25 كم', pressure:'1013 هPa', clouds:'10%', uv:7, aqi:25, country:'🇺🇸 أمريكا',   desc:'مشمس وجاف',      sunrise:'05:30', sunset:'19:40', moonrise:'21:25', alert:null, lat:39.7,  lng:-104.9},
+  'ليما':             { region:'america', icon:'🌥️', temp:19, feels:18, humidity:78, wind:14, vis:'6 كم',  pressure:'1013 هPa', clouds:'80%', uv:3, aqi:45, country:'🇵🇪 بيرو',     desc:'ضبابي وبارد',    sunrise:'06:05', sunset:'18:00', moonrise:'20:15', alert:null, lat:-12.0, lng:-77.0 },
+  'ريو دي جانيرو':   { region:'america', icon:'🌤', temp:26, feels:29, humidity:70, wind:16, vis:'12 كم', pressure:'1014 هPa', clouds:'35%', uv:5, aqi:42, country:'🇧🇷 البرازيل',  desc:'دافئ ومشمس',     sunrise:'05:50', sunset:'17:50', moonrise:'20:05', alert:null, lat:-22.9, lng:-43.2 },
+};
+
+const RECS = {
+  hot: [
+    { icon:'💧', title:'ترطيب مستمر', text:'اشرب ماء كل 20 دقيقة' },
+    { icon:'🧴', title:'واقي الشمس', text:'SPF 50+ ضروري اليوم' },
+    { icon:'🕶️', title:'نظارات شمسية', text:'حماية للعيون من الأشعة' },
+    { icon:'👕', title:'ملابس خفيفة', text:'أبيض أو ألوان فاتحة' },
+  ],
+  mild: [
+    { icon:'🚶', title:'يوم مثالي', text:'مناسب للمشي والرياضة' },
+    { icon:'🌿', title:'هواء نقي', text:'افتح النوافذ وتمتع بالهواء' },
+    { icon:'☕', title:'مشروب دافئ', text:'الطقس المعتدل يستدعيه' },
+    { icon:'📸', title:'تصوير رائع', text:'إضاءة طبيعية مثالية' },
+  ],
+  cold: [
+    { icon:'🧥', title:'معطف دافئ', text:'ضروري عند الخروج' },
+    { icon:'🧣', title:'وشاح وقفازات', text:'احمِ أطراف جسمك' },
+    { icon:'🏠', title:'ابق في الدفء', text:'يوم مثالي للمنزل' },
+    { icon:'🍵', title:'مشروب ساخن', text:'شاي أو كاكاو للدفء' },
+  ],
+  rain: [
+    { icon:'☂️', title:'مظلة معك', text:'مطر متوقع اليوم' },
+    { icon:'🥾', title:'أحذية مقاومة', text:'تجنب البلل' },
+    { icon:'🚗', title:'قيادة حذرة', text:'انتبه للطرق المبللة' },
+    { icon:'🏠', title:'للمنزل أفضل', text:'يوم هادئ للراحة' },
+  ],
+};
+
+const FORECAST_ICONS = ['☀️','⛅','🌤','🌥️','🌦️','🌧️','🌩️'];
+const DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+
+let current = null;
+let history = [];
+let chatMessages = [];
+
+// === OWM API ===
+let OWM_KEY = localStorage.getItem('owmKey') || '';
+
+function saveOWMKey(){
+  const k = document.getElementById('owmKey').value.trim();
+  OWM_KEY = k;
+  if(k) localStorage.setItem('owmKey', k);
+  document.getElementById('owmStatus').textContent = k ? '✅ تم الحفظ' : '';
+  setTimeout(()=>document.getElementById('owmStatus').textContent='', 2000);
+}
+
+function initOWMInput(){
+  if(OWM_KEY) {
+    document.getElementById('owmKey').value = OWM_KEY;
+    document.getElementById('owmStatus').textContent = '✅ مفعّل';
+  }
+}
+
+async function fetchOWM(city){
+  if(!OWM_KEY) return null;
+  try {
+    const [cur, fore] = await Promise.all([
+      fetch(`https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${OWM_KEY}&units=metric&lang=ar`).then(r=>r.json()),
+      fetch(`https://api.openweathermap.org/data/2.5/forecast?q=${encodeURIComponent(city)}&appid=${OWM_KEY}&units=metric&lang=ar&cnt=40`).then(r=>r.json())
+    ]);
+    if(cur.cod !== 200) return null;
+    const iconMap = {
+      '01':'☀️','02':'🌤','03':'⛅','04':'🌥️',
+      '09':'🌧️','10':'🌦️','11':'🌩️','13':'❄️','50':'🌫️'
+    };
+    const ic = cur.weather[0].icon.slice(0,2);
+    return {
+      live: true,
+      icon: iconMap[ic] || '🌤',
+      temp: Math.round(cur.main.temp),
+      feels: Math.round(cur.main.feels_like),
+      humidity: cur.main.humidity,
+      wind: Math.round(cur.wind.speed * 3.6),
+      vis: cur.visibility ? (cur.visibility/1000).toFixed(1)+' كم' : '—',
+      pressure: cur.main.pressure + ' هPa',
+      clouds: cur.clouds.all + '%',
+      uv: 5,
+      aqi: 40,
+      country: cur.sys.country,
+      desc: cur.weather[0].description,
+      sunrise: new Date(cur.sys.sunrise*1000).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'}),
+      sunset: new Date(cur.sys.sunset*1000).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'}),
+      moonrise: '—',
+      alert: null,
+      lat: cur.coord.lat,
+      lng: cur.coord.lon,
+      forecastRaw: fore.list || []
+    };
+  } catch(e){ return null; }
+}
+
+// === Stars ===
+(()=>{
+  const c=document.getElementById('stars');
+  for(let i=0;i<80;i++){
+    const s=document.createElement('div');
+    s.className='star';
+    const sz=Math.random()*2+1;
+    s.style.cssText=`width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;--d:${2+Math.random()*4}s;--delay:-${Math.random()*5}s`;
+    c.appendChild(s);
+  }
+})();
+
+// === Search ===
+function quickSearch(c){document.getElementById('cityInput').value=c;search()}
+
+// init OWM on load
+window.addEventListener('DOMContentLoaded', ()=>{ initOWMInput(); filterRegion('all',document.querySelector('#regionTabs .tab')); });
+function find(n){
+  const t=n.trim();
+  if(DB[t])return{key:t,data:DB[t]};
+  for(const k of Object.keys(DB)){
+    if(k.includes(t)||t.includes(k))return{key:k,data:DB[k]};
+  }
+  return null;
+}
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3500);
+}
+
+async function search(){
+  const val=document.getElementById('cityInput').value.trim();
+  if(!val){showToast('الرجاء إدخال اسم مدينة');return}
+  const btn=document.getElementById('searchBtn');
+  btn.disabled=true; btn.textContent='⏳ جاري البحث...';
+  // Try OWM first for any city name
+  if(OWM_KEY){
+    const live = await fetchOWM(val);
+    if(live){
+      btn.disabled=false; btn.textContent='🔍 ابحث';
+      loadCity(val, live);
+      return;
+    }
+  }
+  // Fallback to local DB
+  const f=find(val);
+  btn.disabled=false; btn.textContent='🔍 ابحث';
+  if(!f){showToast('المدينة غير موجودة — أدخل مفتاح OWM للبحث في أي مدينة');return}
+  loadCity(f.key,f.data);
+}
+
+function loadCity(key,data){
+  current={city:key,...data};
+  chatMessages=[];
+  document.getElementById('chatHistory').innerHTML='';
+  document.getElementById('emptyState').style.display='none';
+  document.getElementById('weatherContent').style.display='block';
+  // Show live badge if OWM
+  document.getElementById('liveTag').style.display = data.live ? 'inline-flex' : 'none';
+  renderCurrent();
+  renderHourly();
+  renderForecast();
+  renderSun();
+  renderRecommendations();
+  renderHistChart();
+  renderMap();
+  renderQuickQs();
+  updateChatCount();
+  document.getElementById('aiText').innerHTML='<div class="typing-dots"><span></span><span></span><span></span></div>';
+  getAI('analysis');
+}
+
+function renderCurrent(){
+  const d=current;
+  document.getElementById('mainIcon').textContent=d.icon;
+  document.getElementById('countryFlag').textContent=d.country.split(' ')[0];
+  document.getElementById('countryName').textContent=d.country.split(' ').slice(1).join(' ');
+  document.getElementById('mainCity').textContent=d.city;
+  document.getElementById('mainTemp').innerHTML=`${d.temp}<sup>°م</sup>`;
+  document.getElementById('mainDesc').textContent=d.desc;
+  document.getElementById('sHumidity').textContent=d.humidity+'%';
+  document.getElementById('sWind').textContent=d.wind+' كم/س';
+  document.getElementById('sFeels').textContent=d.feels+'°م';
+  document.getElementById('sVis').textContent=d.vis;
+  document.getElementById('sPres').textContent=d.pressure;
+  document.getElementById('sCloud').textContent=d.clouds;
+  // UV bar
+  const uvPct=Math.min(d.uv/12*100,100);
+  document.getElementById('uvBar').style.width=uvPct+'%';
+  const uvLevels=['منخفض','معتدل','مرتفع','مرتفع جداً','خطر'];
+  document.getElementById('uvVal').textContent=`${d.uv} — ${uvLevels[Math.min(Math.floor(d.uv/3),4)]}`;
+  // AQI bar
+  const aqiPct=Math.min(d.aqi/150*100,100);
+  document.getElementById('aqiBar').style.width=aqiPct+'%';
+  const aqiLabel=d.aqi<50?'جيد جداً':d.aqi<100?'مقبول':'غير صحي';
+  document.getElementById('aqiVal').textContent=`${d.aqi} — ${aqiLabel}`;
+}
+
+function renderHourly(){
+  const d=current;
+  const base=d.temp;
+  const now=new Date().getHours();
+  let html='';
+  for(let i=0;i<12;i++){
+    const h=(now+i)%24;
+    const t=Math.round(base+(Math.random()-0.5)*6);
+    const ico=d.icon;
+    const isNow=i===0;
+    html+=`<div class="hour-item${isNow?' now':''}">
+      <div class="h-time">${isNow?'الآن':h+':00'}</div>
+      <div class="h-icon">${ico}</div>
+      <div class="h-temp">${t}°</div>
+    </div>`;
+  }
+  document.getElementById('hourlyList').innerHTML=html;
+}
+
+function renderForecast(){
+  const d=current;
+  const today=new Date().getDay();
+  let html='';
+  for(let i=0;i<7;i++){
+    const day=DAYS[(today+i)%7];
+    const hi=Math.round(d.temp+(Math.random()-0.3)*6);
+    const lo=Math.round(hi-8-Math.random()*4);
+    const ico=FORECAST_ICONS[Math.floor(Math.random()*FORECAST_ICONS.length)];
+    const rain=Math.round(Math.random()*50);
+    html+=`<div class="forecast-day${i===0?' today':''}">
+      <div class="fc-day">${i===0?'اليوم':day}</div>
+      <div class="fc-icon">${ico}</div>
+      <div class="fc-hi">${hi}°</div>
+      <div class="fc-lo">${lo}°</div>
+      <div class="fc-rain">🌧 ${rain}%</div>
+    </div>`;
+  }
+  document.getElementById('forecastList').innerHTML=html;
+}
+
+function renderSun(){
+  document.getElementById('sunRise').textContent=current.sunrise;
+  document.getElementById('sunSet').textContent=current.sunset;
+  document.getElementById('moonRise').textContent=current.moonrise;
+}
+
+function renderRecommendations(){
+  const d=current;
+  const alertBox=document.getElementById('alertBox');
+  if(d.alert){
+    alertBox.classList.remove('hidden');
+    document.getElementById('alertText').textContent=d.alert;
+  } else {
+    alertBox.classList.add('hidden');
+  }
+  let type='mild';
+  if(d.temp>=35)type='hot';
+  else if(d.temp<=15)type='cold';
+  else if(d.icon.includes('🌧')||d.icon.includes('🌦'))type='rain';
+  const recs=RECS[type];
+  document.getElementById('recsList').innerHTML=recs.map(r=>
+    `<div class="rec-item"><div class="rec-icon">${r.icon}</div><div class="rec-text"><strong>${r.title}</strong>${r.text}</div></div>`
+  ).join('');
+}
+
+function renderHistChart(){
+  const d=current;
+  const bars=document.getElementById('histChart');
+  const max=d.temp+5;
+  let html='';
+  for(let i=6;i>=0;i--){
+    const t=Math.round(d.temp+(Math.random()-0.5)*10);
+    const pct=Math.round(t/max*100);
+    const day=DAYS[(new Date().getDay()-i+7)%7];
+    html+=`<div class="bar-wrap">
+      <div class="bar" style="height:${pct}%;background:linear-gradient(180deg,var(--accent),var(--accent2));opacity:${i===0?1:0.5}"></div>
+      <div class="bar-label">${i===0?'اليوم':day.slice(0,3)}</div>
+    </div>`;
+  }
+  bars.innerHTML=html;
+}
+
+function renderMap(){
+  document.getElementById('mapPin').textContent='📍';
+  document.getElementById('mapLabel').textContent=`📍 ${current.city} — انقر لعرض على Google Maps`;
+}
+
+function openMap(){
+  const d=current;
+  window.open(`https://www.google.com/maps?q=${d.lat},${d.lng}&z=10`,'_blank');
+}
+
+// === QUICK QUESTIONS ===
+const QUICK_QUESTIONS = [
+  // 👗 ملابس واستعداد
+  'ماذا أرتدي اليوم؟',
+  'هل أحتاج معطفاً؟',
+  'هل أحتاج مظلة؟',
+  'ما الملابس المناسبة للأطفال؟',
+  'هل أحتاج نظارات شمسية؟',
+  'ما الألوان المناسبة لهذا الطقس؟',
+  // ⚽ أنشطة ورياضة
+  'هل الجو مناسب للرياضة الخارجية؟',
+  'هل مناسب للسباحة؟',
+  'هل يناسب التخييم والمبيت خارجاً؟',
+  'هل يناسب البرباكيو في الخارج؟',
+  'هل مناسب لرحلة بحرية؟',
+  'هل مناسب لركوب الدراجات؟',
+  'هل يناسب لعب الغولف؟',
+  'هل مناسب للمشي لمسافات طويلة؟',
+  'هل الجو مناسب لملاعب كرة القدم؟',
+  // 🏥 صحة وسلامة
+  'كيف يؤثر الطقس على صحتي؟',
+  'هل الطقس مناسب لمرضى الربو؟',
+  'كيف أحمي نفسي من الحرارة الشديدة؟',
+  'هل الطقس يسبب صداع أو ضغط دم؟',
+  'هل مستوى الأشعة فوق البنفسجية خطير؟',
+  'هل الجو مناسب لكبار السن؟',
+  'هل مناسب للنوم بالتكيف أو بدونه؟',
+  // ✈️ سفر ونقل
+  'هل مناسب للسفر البري؟',
+  'هل ستتأثر رحلات الطيران اليوم؟',
+  'ما أفضل وقت للخروج والتنقل؟',
+  'هل الطريق آمن للقيادة الليلية؟',
+  // ☕ طعام ومشروبات
+  'ما المشروب المثالي لهذا الطقس؟',
+  'هل الجو مناسب للجلوس في المقهى الخارجي؟',
+  'ما الوجبة المناسبة لهذا الطقس؟',
+  // 🌟 حياة يومية
+  'كيف يؤثر الطقس على المزاج والإنتاجية؟',
+  'هل مناسب للتصوير الخارجي والسيلفي؟',
+  'ما توقعات باقي الأسبوع؟',
+  'هل هناك أي تحذيرات جوية يجب أعرفها؟',
+  'هل مناسب لغسيل السيارة اليوم؟',
+  'هل مناسب لزراعة النباتات أو ريّها؟',
+];
+
+let currentQPage = 0;
+const QS_PER_PAGE = 8;
+
+function renderQuickQs(){
+  currentQPage = 0;
+  renderQPage();
+}
+
+function renderQPage(){
+  const start = currentQPage * QS_PER_PAGE;
+  const slice = QUICK_QUESTIONS.slice(start, start + QS_PER_PAGE);
+  const total = Math.ceil(QUICK_QUESTIONS.length / QS_PER_PAGE);
+  const nav = total > 1 ? `<button class="quick-q" style="border-color:rgba(100,181,246,0.3);color:var(--accent)" onclick="nextQPage()">المزيد ›</button>` : '';
+  document.getElementById('quickQs').innerHTML =
+    slice.map(q=>`<button class="quick-q" onclick="askQuick(this,this.dataset.q)" data-q="${q.replace(/"/g,'&quot;')}">${q}</button>`).join('') + nav;
+}
+
+function nextQPage(){
+  const total = Math.ceil(QUICK_QUESTIONS.length / QS_PER_PAGE);
+  currentQPage = (currentQPage + 1) % total;
+  renderQPage();
+}
+
+function filterRegion(region, btn){
+  document.querySelectorAll('#regionTabs .tab').forEach(t=>t.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  const icons = {
+    gulf:{'جدة':'🕌','الرياض':'🏙️','مكة المكرمة':'🕋','المدينة المنورة':'☪️','الدمام':'🏭','الطائف':'🌿','أبوظبي':'🌇','دبي':'🌆','الكويت':'🏖️','الدوحة':'🌴','المنامة':'💎','مسقط':'⛰️'},
+    arab:{'القاهرة':'🏛️','الإسكندرية':'🌊','بغداد':'🏺','بيروت':'🌹','عمّان':'🏰','دمشق':'🌸','الخرطوم':'☀️','تونس':'🫒','الجزائر':'🌿','الرباط':'🕌','نيروبي':'🦁','أديس أبابا':'☕','لاغوس':'🌍','جوهانسبرغ':'💎','الدار البيضاء':'🌺'},
+    asia:{'طوكيو':'🌸','بكين':'🏯','بومباي':'🌊','سنغافورة':'🦁','بانكوك':'🐘','كوالالمبور':'🌴','إسطنبول':'🕌','طهران':'🌹','كراتشي':'🌊','سيول':'🏙️','شنغهاي':'🗼','مانيلا':'🌴','جاكرتا':'🌺','دلهي':'🛕','كولومبو':'🌿','تبليسي':'🏔️'},
+    europe:{'لندن':'☔','باريس':'🗼','برلين':'🏛️','مدريد':'🎭','روما':'🏛️','أمستردام':'🌷','مدينة فيينا':'🎶','زيورخ':'⌚','برشلونة':'⚽','أثينا':'🏺','براغ':'🍺','وارسو':'🦅','ستوكهولم':'🌊','هلسنكي':'🌲','ليسبون':'🎸','بودابست':'🌉'},
+    america:{'نيويورك':'🗽','لوس أنجلوس':'🎬','ميامي':'🌴','تورنتو':'🍁','مكسيكو سيتي':'🌮','بوينس آيرس':'💃','ساو باولو':'🎉','شيكاغو':'🌬️','سياتل':'☕','دنفر':'🏔️','ليما':'🦙','ريو دي جانيرو':'🎊'}
+  };
+  const allIcons = Object.assign({}, ...Object.values(icons));
+  const filtered = Object.entries(DB).filter(([k,v]) => region === 'all' || v.region === region);
+  document.getElementById('quickCities').innerHTML = filtered.map(([k])=>
+    `<button class="chip" onclick="quickSearch('${k}')">${allIcons[k]||'🌍'} ${k}</button>`
+  ).join('');
+}
+
+function askQuick(btn, q){
+  const question = q || (btn && btn.dataset.q) || '';
+  if(!question) return;
+  document.querySelectorAll('.quick-q').forEach(b=>b.style.removeProperty('background'));
+  if(btn) btn.style.background='rgba(102,187,106,0.15)';
+  document.getElementById('chatInput').value = question;
+  sendChat();
+}
+
+function clearChat(){
+  chatMessages = [];
+  document.getElementById('chatHistory').innerHTML = '';
+  updateChatCount();
+}
+
+function updateChatCount(){
+  const count = document.querySelectorAll('#chatHistory .msg.user').length;
+  document.getElementById('chatCount').textContent = count > 0 ? count + ' سؤال' : 'اسأل ما تريد';
+}
+
+function nowTime(){
+  return new Date().toLocaleTimeString('ar-SA',{hour:'2-digit',minute:'2-digit'});
+}
+
+// === AI CALL ===
+async function callClaude(messages){
+  const res = await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{
+      'Content-Type':'application/json',
+      'anthropic-version':'2023-06-01',
+      'anthropic-dangerous-direct-browser-access':'true'
+    },
+    body:JSON.stringify({
+      model:'claude-sonnet-4-20250514',
+      max_tokens:1024,
+      system:`أنت خبير طقس متخصص يعمل ضمن تطبيق طقسي. تحلل بيانات الطقس وتقدم نصائح شخصية دقيقة بأسلوب ودي واحترافي. ردودك باللغة العربية، مختصرة ومباشرة وعملية. لا تذكر أنك ذكاء اصطناعي أو أي تقنية. لا تستخدم رموز نجمية أو markdown.`,
+      messages
+    })
+  });
+  if(!res.ok){
+    const err = await res.json().catch(()=>({}));
+    throw new Error(err?.error?.message || `HTTP ${res.status}`);
+  }
+  const data = await res.json();
+  return data.content?.map(b=>b.text||'').join('') || '';
+}
+
+// === TYPE WRITER EFFECT ===
+async function typeWriter(el, text, speed=18){
+  el.textContent = '';
+  const cursor = document.createElement('span');
+  cursor.className = 'stream-cursor';
+  el.appendChild(cursor);
+  for(let i=0;i<text.length;i++){
+    el.insertBefore(document.createTextNode(text[i]), cursor);
+    await new Promise(r=>setTimeout(r, speed));
+  }
+  cursor.remove();
+}
+
+// === GET AI ANALYSIS ===
+async function getAI(type, question=''){
+  const d = current;
+
+  const weatherCtx = `بيانات الطقس الحالي لمدينة ${d.city}:
+• درجة الحرارة: ${d.temp}°م (الإحساس الحراري: ${d.feels}°م)
+• الحالة: ${d.desc}
+• الرطوبة: ${d.humidity}%
+• سرعة الرياح: ${d.wind} كم/ساعة
+• مؤشر الأشعة فوق البنفسجية (UV): ${d.uv}/12
+• جودة الهواء (AQI): ${d.aqi}
+• الرؤية: ${d.vis}
+• الضغط الجوي: ${d.pressure}`;
+
+  try {
+    if(type === 'analysis'){
+      const prompt = `${weatherCtx}
+
+بناءً على هذه البيانات، قدّم تحليلاً شاملاً ومفيداً يشمل:
+١. وصف الطقس بأسلوب ودي وجذاب
+٢. تأثيره على الصحة والنشاط اليومي
+٣. نصيحة عملية واحدة مميزة لهذا اليوم
+
+اكتب بأسلوب طبيعي وحيوي في 4-5 جمل.`;
+
+      const text = await callClaude([{role:'user', content:prompt}]);
+      // Init conversation with full weather context
+      chatMessages = [
+        {role:'user', content:prompt},
+        {role:'assistant', content:text}
+      ];
+      await typeWriter(document.getElementById('aiText'), text, 15);
+    } else {
+      // Build messages with weather context prepended to first message if needed
+      const userMsg = `${weatherCtx}\n\nسؤالي: ${question}`;
+      const msgs = chatMessages.length > 0
+        ? [...chatMessages, {role:'user', content:question}]
+        : [{role:'user', content:userMsg}];
+
+      const text = await callClaude(msgs);
+      chatMessages.push({role:'user', content:question}, {role:'assistant', content:text});
+      return text;
+    }
+  } catch(e){
+    const errMsg = `⚠️ ${e.message || 'تعذّر الاتصال بالذكاء الاصطناعي'}`;
+    if(type==='analysis'){
+      document.getElementById('aiText').textContent = errMsg;
+    }
+    return errMsg;
+  }
+}
+
+// === SEND CHAT ===
+async function sendChat(){
+  const input = document.getElementById('chatInput');
+  const q = input.value.trim();
+  if(!q || !current) return;
+
+  const sendBtn = document.getElementById('sendBtn');
+  sendBtn.disabled = true;
+  input.value = '';
+  input.focus();
+
+  const chat = document.getElementById('chatHistory');
+
+  // User bubble
+  const uMsg = document.createElement('div');
+  uMsg.className = 'msg user';
+  uMsg.innerHTML = `${q}<div class="msg-time">${nowTime()}</div>`;
+  chat.appendChild(uMsg);
+  chat.scrollTop = chat.scrollHeight;
+
+  // AI bubble with typing
+  const aMsg = document.createElement('div');
+  aMsg.className = 'msg ai';
+  aMsg.innerHTML = `<div class="typing-dots"><span></span><span></span><span></span></div>`;
+  chat.appendChild(aMsg);
+  chat.scrollTop = chat.scrollHeight;
+
+  const reply = await getAI('chat', q);
+
+  // Replace typing with streamed text
+  const contentEl = document.createElement('div');
+  aMsg.innerHTML = '';
+  aMsg.appendChild(contentEl);
+  const timeEl = document.createElement('div');
+  timeEl.className = 'msg-time';
+  timeEl.textContent = nowTime();
+  aMsg.appendChild(timeEl);
+
+  await typeWriter(contentEl, reply || 'تعذّر الحصول على إجابة', 20);
+
+  updateChatCount();
+  sendBtn.disabled = false;
+  chat.scrollTop = chat.scrollHeight;
+}
+
+// Keyboard support
+document.getElementById('cityInput').addEventListener('keydown',e=>{if(e.key==='Enter')search()});
+document.getElementById('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
+
+// Load Jeddah by default
+setTimeout(()=>loadCity('جدة',DB['جدة']),500);
+</script>
+</body>
+</html>
